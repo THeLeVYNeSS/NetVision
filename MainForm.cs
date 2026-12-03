@@ -171,7 +171,7 @@ public sealed class MainForm : Form
         else if (c is TableLayoutPanel or FlowLayoutPanel) { c.BackColor = bg; c.ForeColor = fg; }
         else if (c is TextBox or ComboBox) { c.BackColor = panel; c.ForeColor = fg; }
         else if (c is Button b) { b.BackColor = _dark ? Color.FromArgb(38, 51, 69) : Color.FromArgb(229, 237, 247); b.ForeColor = fg; b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; }
-        else { c.BackColor = Color.Transparent; c.ForeColor = c.Font.Bold ? fg : muted; }
+        else { c.BackColor = c.Parent?.BackColor ?? bg; c.ForeColor = c.Font.Bold ? fg : muted; }
         foreach (Control child in c.Controls) ThemeControl(child, bg, panel, fg, muted);
     }
 
