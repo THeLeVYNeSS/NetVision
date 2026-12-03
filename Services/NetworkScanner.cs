@@ -45,7 +45,7 @@ public sealed class NetworkScanner
             var host = ip.ToString();
             try
             {
-                var entry = await Dns.GetHostEntryAsync(ip.ToString(), token);
+                var entry = await Dns.GetHostEntryAsync(ip.ToString());
                 if (!string.IsNullOrWhiteSpace(entry.HostName)) host = entry.HostName;
             }
             catch { }
