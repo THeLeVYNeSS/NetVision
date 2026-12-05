@@ -63,7 +63,7 @@ public sealed class MainForm : Form
         var shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(22) };
         shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
         shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 108));
-        shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+        shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 96));
         shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         Controls.Add(shell);
 
@@ -83,7 +83,7 @@ public sealed class MainForm : Form
         stats.Controls.Add(StatCard("NEW THIS SCAN", _newCount, "✦  Not in previous snapshot"), 2, 0);
         shell.Controls.Add(stats, 0, 1);
 
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(0, 13, 0, 0) };
+        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(0, 5, 0, 0) };
         toolbar.Controls.Add(new Label { Text = "TARGET", AutoSize = true, Margin = new Padding(0, 12, 8, 0) });
         _range.Text = "192.168.1.0/24"; _range.Margin = new Padding(0, 4, 12, 0); toolbar.Controls.Add(_range);
         _scan.Margin = new Padding(0, 0, 12, 0); toolbar.Controls.Add(_scan);
