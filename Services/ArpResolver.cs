@@ -13,7 +13,6 @@ public static class ArpResolver
             var psi = new ProcessStartInfo("arp", "-a")
             {
                 RedirectStandardOutput = true,
-                RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
@@ -22,7 +21,8 @@ public static class ArpResolver
             string output = process.StandardOutput.ReadToEnd();
             process.WaitForExit(2000);
 
-            string pattern = @"(?m)^\s*" + Regex.Escape(ip.ToString()) + @"\s+([0-9a-fA-F-]{17})\s+(?:dynamic|static)\b";
+            // Do not depend on the localized Windows word for dynamic/static.
+            string pattern = @"(?m)^\s*" + Regex.Escape(ip.ToString()) + @"\s+([0-9a-fA-F-]{17})\b";
             var match = Regex.Match(output, pattern, RegexOptions.IgnoreCase);
             return match.Success ? match.Groups[1].Value.Replace('-', ':').ToUpperInvariant() : "";
         }
