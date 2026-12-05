@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace NetVision.Services;
@@ -11,15 +10,20 @@ public static class ArpResolver
     {
         try
         {
-            var psi = new ProcessStartInfo("arp", $"-a {ip}")
+            var psi = new ProcessStartInfo("arp", "-a")
             {
-                RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
             };
-            using var p = Process.Start(psi);
-            if (p == null) return "";
-            string output = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(1200);
-            var match = Regex.Match(output, Regex.Escape(ip.ToString()) + @"\s+([0-9a-fA-F-]{17})");
+            using var process = Process.Start(psi);
+            if (process == null) return "";
+            string output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit(2000);
+
+            string pattern = @"(?m)^\s*" + Regex.Escape(ip.ToString()) + @"\s+([0-9a-fA-F-]{17})\s+(?:dynamic|static)\b";
+            var match = Regex.Match(output, pattern, RegexOptions.IgnoreCase);
             return match.Success ? match.Groups[1].Value.Replace('-', ':').ToUpperInvariant() : "";
         }
         catch { return ""; }
