@@ -23,6 +23,8 @@ public sealed class MainForm : Form
     private readonly Label _total = new() { Text = "0", AutoSize = true };
     private readonly Label _newCount = new() { Text = "0", AutoSize = true };
     private readonly ComboBox _group = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 145 };
+    private readonly ComboBox _sort = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 135 };
+    private readonly Button _sortDirection = new() { Text = "↑ Asc", Width = 72, Height = 32 };
     private readonly Button _scan = new() { Text = "▶  Scan network", Width = 145, Height = 38 };
     private readonly Button _theme = new() { Text = "☼  Theme", Width = 100, Height = 38 };
     private readonly Button _export = new() { Text = "↓  Export Excel", Width = 125, Height = 38 };
@@ -31,6 +33,7 @@ public sealed class MainForm : Form
     private CancellationTokenSource? _scanCts;
     private bool _dark = true;
     private int _newDevices;
+    private bool _sortDescending;
 
     public MainForm()
     {
@@ -44,6 +47,8 @@ public sealed class MainForm : Form
         LoadLocalRange();
         _filter.TextChanged += (_, _) => RefreshGrid();
         _group.SelectedIndexChanged += (_, _) => RefreshGrid();
+        _sort.SelectedIndexChanged += (_, _) => RefreshGrid();
+        _sortDirection.Click += (_, _) => { _sortDescending = !_sortDescending; _sortDirection.Text = _sortDescending ? "↓ Desc" : "↑ Asc"; RefreshGrid(); };
         _scan.Click += async (_, _) => await ToggleScan();
         _theme.Click += (_, _) => { _dark = !_dark; ApplyTheme(); };
         _export.Click += (_, _) => Export();
@@ -84,7 +89,10 @@ public sealed class MainForm : Form
         _scan.Margin = new Padding(0, 0, 12, 0); toolbar.Controls.Add(_scan);
         _ports.Margin = new Padding(0, 11, 18, 0); toolbar.Controls.Add(_ports);
         toolbar.Controls.Add(new Label { Text = "GROUP BY", AutoSize = true, Margin = new Padding(0, 12, 8, 0) });
-        _group.Items.AddRange(["All devices", "Device type", "Vendor", "Online status"]); _group.SelectedIndex = 0; _group.Margin = new Padding(0, 4, 15, 0); toolbar.Controls.Add(_group);
+        _group.Items.AddRange(["All devices", "Device type", "Vendor", "Online status"]); _group.SelectedIndex = 0; _group.Margin = new Padding(0, 4, 12, 0); toolbar.Controls.Add(_group);
+        toolbar.Controls.Add(new Label { Text = "SORT", AutoSize = true, Margin = new Padding(0, 12, 7, 0) });
+        _sort.Items.AddRange(["IP address", "Hostname", "MAC address", "Vendor", "Device type", "Status", "Ping", "Last seen", "Open ports"]); _sort.SelectedIndex = 0; _sort.Margin = new Padding(0, 4, 6, 0); toolbar.Controls.Add(_sort);
+        _sortDirection.Margin = new Padding(0, 4, 10, 0); toolbar.Controls.Add(_sortDirection);
         _filter.Margin = new Padding(0, 4, 12, 0); toolbar.Controls.Add(_filter);
         _export.Margin = new Padding(0, 0, 8, 0); toolbar.Controls.Add(_export);
         _historyButton.Margin = new Padding(0, 0, 0, 0); toolbar.Controls.Add(_historyButton);
@@ -177,6 +185,8 @@ public sealed class MainForm : Form
 
     private void LoadLocalRange()
     {
+        var rememberedTarget = _history.LoadLastTarget();
+        if (!string.IsNullOrWhiteSpace(rememberedTarget)) { _range.Text = rememberedTarget; return; }
         try
         {
             var nic = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
@@ -193,6 +203,7 @@ public sealed class MainForm : Form
         List<IPAddress> targets;
         try { targets = NetworkScanner.ParseRange(_range.Text); }
         catch (Exception ex) { MessageBox.Show(ex.Message, "Invalid target", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        _history.SaveLastTarget(_range.Text.Trim());
         var previous = _history.Load().Select(d => d.IpAddress).ToHashSet();
         _scanCts = new CancellationTokenSource();
         _scan.Text = "■  Stop scan"; _progress.Maximum = targets.Count; _progress.Value = 0;
@@ -221,15 +232,48 @@ public sealed class MainForm : Form
     {
         IEnumerable<NetworkDevice> data = _devices;
         string q = _filter.Text.Trim();
-        if (q.Length > 0) data = data.Where(d => $"{d.IpAddress} {d.Hostname} {d.MacAddress} {d.Vendor} {d.DeviceType}".Contains(q, StringComparison.OrdinalIgnoreCase));
-        if (_group.SelectedItem?.ToString() == "Device type") data = data.OrderBy(d => d.DeviceType).ThenBy(d => d.IpAddress);
-        else if (_group.SelectedItem?.ToString() == "Vendor") data = data.OrderBy(d => d.Vendor).ThenBy(d => d.IpAddress);
-        else if (_group.SelectedItem?.ToString() == "Online status") data = data.OrderByDescending(d => d.IsOnline).ThenBy(d => d.IpAddress);
-        _binding.DataSource = data.ToList();
+        if (q.Length > 0)
+            data = data.Where(d => $"{d.IpAddress} {d.Hostname} {d.MacAddress} {d.Vendor} {d.DeviceType}".Contains(q, StringComparison.OrdinalIgnoreCase));
+
+        // Grouping is applied first; the selected sort order is then used within the result.
+        if (_group.SelectedItem?.ToString() == "Device type") data = data.OrderBy(d => d.DeviceType);
+        else if (_group.SelectedItem?.ToString() == "Vendor") data = data.OrderBy(d => d.Vendor);
+        else if (_group.SelectedItem?.ToString() == "Online status") data = data.OrderByDescending(d => d.IsOnline);
+
+        IOrderedEnumerable<NetworkDevice> sorted = (_sort.SelectedItem?.ToString(), _sortDescending) switch
+        {
+            ("Hostname", false) => data.OrderBy(d => d.Hostname, StringComparer.OrdinalIgnoreCase),
+            ("Hostname", true) => data.OrderByDescending(d => d.Hostname, StringComparer.OrdinalIgnoreCase),
+            ("MAC address", false) => data.OrderBy(d => d.MacAddress, StringComparer.OrdinalIgnoreCase),
+            ("MAC address", true) => data.OrderByDescending(d => d.MacAddress, StringComparer.OrdinalIgnoreCase),
+            ("Vendor", false) => data.OrderBy(d => d.Vendor, StringComparer.OrdinalIgnoreCase),
+            ("Vendor", true) => data.OrderByDescending(d => d.Vendor, StringComparer.OrdinalIgnoreCase),
+            ("Device type", false) => data.OrderBy(d => d.DeviceType, StringComparer.OrdinalIgnoreCase),
+            ("Device type", true) => data.OrderByDescending(d => d.DeviceType, StringComparer.OrdinalIgnoreCase),
+            ("Status", false) => data.OrderBy(d => d.IsOnline),
+            ("Status", true) => data.OrderByDescending(d => d.IsOnline),
+            ("Ping", false) => data.OrderBy(d => d.PingMs ?? long.MaxValue),
+            ("Ping", true) => data.OrderByDescending(d => d.PingMs ?? long.MinValue),
+            ("Last seen", false) => data.OrderBy(d => d.LastSeen),
+            ("Last seen", true) => data.OrderByDescending(d => d.LastSeen),
+            ("Open ports", false) => data.OrderBy(d => d.OpenPorts.Count),
+            ("Open ports", true) => data.OrderByDescending(d => d.OpenPorts.Count),
+            (_, false) => data.OrderBy(d => IpSortKey(d.IpAddress)),
+            _ => data.OrderByDescending(d => IpSortKey(d.IpAddress))
+        };
+        _binding.DataSource = sorted.ThenBy(d => IpSortKey(d.IpAddress)).ToList();
         _online.Text = _devices.Count.ToString();
         _total.Text = _devices.Count.ToString();
         _newCount.Text = _newDevices.ToString();
         UpdateActions();
+    }
+
+    private static uint IpSortKey(string ip)
+    {
+        if (!IPAddress.TryParse(ip, out var address)) return uint.MaxValue;
+        var bytes = address.GetAddressBytes();
+        if (bytes.Length != 4) return uint.MaxValue;
+        return ((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3];
     }
 
     private NetworkDevice? Selected => _grid.CurrentRow?.DataBoundItem as NetworkDevice;
