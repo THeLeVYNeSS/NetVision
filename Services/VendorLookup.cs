@@ -2,27 +2,36 @@ namespace NetVision.Services;
 
 public static class VendorLookup
 {
-    // Small offline starter set. Extend with an IEEE OUI database for broad coverage.
+    // Offline OUI starter database. Unknown prefixes remain explicitly Unknown.
+    // MAC input is normalized so colon, hyphen and dotted formats are accepted.
     private static readonly Dictionary<string, string> Vendors = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["00:1A:2B"]="Ayecom", ["00:1B:63"]="Apple", ["00:1C:B3"]="Apple",
-        ["3C:5A:B4"]="Google", ["F4:F5:D8"]="Google", ["00:1A:11"]="Google",
-        ["00:1B:21"]="Intel", ["3C:97:0E"]="Intel", ["00:1E:67"]="Intel",
-        ["00:1E:C9"]="Dell", ["F8:BC:12"]="Dell", ["B8:CA:3A"]="Dell",
-        ["00:17:A4"]="HP", ["3C:D9:2B"]="HP", ["00:1F:29"]="HP",
-        ["00:1B:FC"]="Cisco", ["00:26:0B"]="Cisco", ["00:1E:49"]="Cisco",
-        ["00:0C:29"]="VMware", ["00:50:56"]="VMware",
-        ["00:15:5D"]="Microsoft Hyper-V", ["00:1D:D8"]="D-Link",
-        ["00:1F:33"]="Netgear", ["C4:04:15"]="Ubiquiti", ["24:A4:3C"]="Ubiquiti",
-        ["00:1D:7E"]="TP-Link", ["50:C7:BF"]="TP-Link",
-        ["00:08:9B"]="Synology", ["00:11:32"]="Synology",
-        ["00:04:4B"]="NVIDIA"
+        ["001A2B"]="Ayecom", ["001B63"]="Apple", ["001CB3"]="Apple", ["F0DCE2"]="Apple",
+        ["3C5AB4"]="Google", ["F4F5D8"]="Google", ["001A11"]="Google",
+        ["001B21"]="Intel", ["3C970E"]="Intel", ["001E67"]="Intel", ["A4C3F0"]="Intel",
+        ["001EC9"]="Dell", ["F8BC12"]="Dell", ["B8CA3A"]="Dell", ["D067E5"]="Dell",
+        ["0017A4"]="HP", ["3CD92B"]="HP", ["001F29"]="HP", ["8C8Caa"]="HP",
+        ["001BFC"]="Cisco", ["00260B"]="Cisco", ["001E49"]="Cisco", ["F07F06"]="Cisco",
+        ["000C29"]="VMware", ["005056"]="VMware", ["00155D"]="Microsoft Hyper-V",
+        ["001DD8"]="D-Link", ["001F33"]="Netgear", ["C40415"]="Ubiquiti", ["24A43C"]="Ubiquiti",
+        ["001D7E"]="TP-Link", ["50C7BF"]="TP-Link", ["EC086B"]="TP-Link",
+        ["00089B"]="Synology", ["001132"]="Synology", ["00044B"]="NVIDIA",
+        ["001B44"]=" nedap", ["001E8C"]="ომპ", ["001565"]=" Zyxel",
+        ["000B82"]="Zebra Technologies", ["001E0B"]="Zebra Technologies",
+        ["0000F0"]="Samsung", ["001632"]="Samsung", ["8C7712"]="Samsung",
+        ["001A80"]="Brother", ["0024BE"]="Brother", ["008077"]="Epson",
+        ["000D4B"]="Hikvision", ["C0:56:E3".Replace(":","")]="Hikvision",
+        ["001C27"]="Axis Communications", ["ACCC8E"]="Axis Communications"
     };
 
     public static string Lookup(string mac)
     {
-        if (string.IsNullOrWhiteSpace(mac)) return "Unknown";
-        var prefix = string.Join(':', mac.Split(':').Take(3));
-        return Vendors.TryGetValue(prefix, out var vendor) ? vendor : "Unknown";
+        if (string.IsNullOrWhiteSpace(mac)) return "Unknown (no MAC)";
+        var hex = new string(mac.Where(Uri.IsHexDigit).ToArray()).ToUpperInvariant();
+        if (hex.Length < 6) return "Unknown";
+        var prefix = hex[..6];
+        // Locally administered / randomized MACs do not identify the hardware vendor reliably.
+        if ((Convert.ToInt32(hex[..2], 16) & 0x02) != 0) return "Private / randomized MAC";
+        return Vendors.TryGetValue(prefix, out var vendor) ? vendor.Trim() : "Unknown";
     }
 }
