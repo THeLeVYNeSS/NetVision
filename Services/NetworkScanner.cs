@@ -8,7 +8,8 @@ namespace NetVision.Services;
 
 public sealed class NetworkScanner
 {
-    private static readonly int[] CommonPorts = [21, 22, 23, 25, 53, 80, 110, 135, 139, 143, 443, 445, 3389, 5900, 8080, 8443];
+    private static readonly int[] FingerprintPorts = [22, 23, 53, 80, 135, 139, 443, 445, 515, 554, 631, 3389, 8080, 8443, 9100];
+    private static readonly int[] ExtendedPorts = [21, 25, 110, 143, 5900];
     private readonly SemaphoreSlim _limit = new(64);
 
     public async Task<List<NetworkDevice>> ScanAsync(string cidrOrRange, bool scanPorts, IProgress<(int done, int total, string ip)>? progress, CancellationToken token)
@@ -62,15 +63,15 @@ public sealed class NetworkScanner
                 PingMs = reply.RoundtripTime,
                 LastSeen = DateTime.Now
             };
-            if (scanPorts)
+            // Lightweight service fingerprinting always runs so device classification
+            // does not collapse to "Other" when the optional extended scan is disabled.
+            var portsToProbe = scanPorts ? FingerprintPorts.Concat(ExtendedPorts).Distinct().ToArray() : FingerprintPorts;
+            var open = new System.Collections.Concurrent.ConcurrentBag<int>();
+            await Task.WhenAll(portsToProbe.Select(async port =>
             {
-                var open = new System.Collections.Concurrent.ConcurrentBag<int>();
-                await Task.WhenAll(CommonPorts.Select(async port =>
-                {
-                    if (await IsPortOpen(ip, port, token)) open.Add(port);
-                }));
-                device.OpenPorts = open.Order().ToList();
-            }
+                if (await IsPortOpen(ip, port, token)) open.Add(port);
+            }));
+            device.OpenPorts = open.Order().ToList();
             device.DeviceType = DeviceClassifier.Classify(device);
             return device;
         }
