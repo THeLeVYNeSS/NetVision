@@ -33,7 +33,7 @@ public sealed class DeviceDetailsForm : Form
 
         var heading = new Panel { Dock = DockStyle.Fill, BackColor = dark ? Color.FromArgb(24, 30, 42) : Color.White, Padding = new Padding(16) };
         heading.Controls.Add(new Label { Text = string.IsNullOrWhiteSpace(device.Alias) ? device.Hostname : device.Alias, Font = new Font("Segoe UI Semibold", 18), AutoSize = true, Location = new Point(14, 8), ForeColor = ForeColor });
-        heading.Controls.Add(new Label { Text = $"{device.IpAddress}    •    {device.Vendor}    •    {device.DeviceType}", AutoSize = true, Location = new Point(16, 48), ForeColor = dark ? Color.FromArgb(145, 158, 180) : Color.FromArgb(105, 118, 138) });
+        heading.Controls.Add(new Label { Text = $"{device.IpAddress}    •    {device.Vendor}    •    {device.DeviceType}    •    First seen: {(device.FirstSeen == DateTime.MinValue ? "Unknown" : device.FirstSeen.ToString("yyyy-MM-dd HH:mm"))}    •    Last seen: {device.LastSeen:yyyy-MM-dd HH:mm}", AutoSize = true, Location = new Point(16, 48), ForeColor = dark ? Color.FromArgb(145, 158, 180) : Color.FromArgb(105, 118, 138) });
         root.Controls.Add(heading, 0, 0);
 
         var editor = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 4, Padding = new Padding(0, 12, 0, 8) };
