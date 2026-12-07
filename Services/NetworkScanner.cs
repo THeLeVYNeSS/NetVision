@@ -59,9 +59,6 @@ public sealed class NetworkScanner
                 catch { }
             }
 
-            // Ping first to populate the local ARP cache, then resolve the hardware address.
-            var mac = ArpResolver.Resolve(ip);
-            var vendor = await VendorLookup.LookupAsync(mac, token);
             var portsToProbe = scanPorts ? FingerprintPorts.Concat(ExtendedPorts).Distinct().ToArray() : FingerprintPorts;
             var open = new System.Collections.Concurrent.ConcurrentBag<int>();
             await Task.WhenAll(portsToProbe.Select(async port =>
@@ -72,6 +69,10 @@ public sealed class NetworkScanner
             var openPorts = open.Order().ToList();
             var pingSucceeded = reply?.Status == IPStatus.Success;
             if (!pingSucceeded && openPorts.Count == 0) return null;
+
+            // Ping or TCP connection should now have populated the local neighbor cache.
+            var mac = ArpResolver.Resolve(ip);
+            var vendor = await VendorLookup.LookupAsync(mac, token);
 
             var device = new NetworkDevice
             {
