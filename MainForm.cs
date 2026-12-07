@@ -29,6 +29,7 @@ public sealed class MainForm : Form
     private readonly Button _theme = new() { Text = "☼  Theme", Width = 100, Height = 38 };
     private readonly Button _export = new() { Text = "↓  Export Excel", Width = 125, Height = 38 };
     private readonly Button _historyButton = new() { Text = "◷  History", Width = 100, Height = 38 };
+    private readonly Button _detailsButton = new() { Text = "☷  Details", Width = 105, Height = 38 };
     private readonly ToolStripStatusLabel _footer = new("NETVISION • Ready");
     private CancellationTokenSource? _scanCts;
     private bool _dark = true;
@@ -53,6 +54,7 @@ public sealed class MainForm : Form
         _theme.Click += (_, _) => { _dark = !_dark; ApplyTheme(); };
         _export.Click += (_, _) => Export();
         _historyButton.Click += (_, _) => ShowHistory();
+        _detailsButton.Click += (_, _) => ShowDeviceDetails();
         _grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) OpenSelectedWeb(); };
         _grid.SelectionChanged += (_, _) => UpdateActions();
         _grid.CellFormatting += GridCellFormatting;
@@ -95,7 +97,8 @@ public sealed class MainForm : Form
         _sortDirection.Margin = new Padding(0, 4, 10, 0); toolbar.Controls.Add(_sortDirection);
         _filter.Margin = new Padding(0, 4, 12, 0); toolbar.Controls.Add(_filter);
         _export.Margin = new Padding(0, 0, 8, 0); toolbar.Controls.Add(_export);
-        _historyButton.Margin = new Padding(0, 0, 0, 0); toolbar.Controls.Add(_historyButton);
+        _historyButton.Margin = new Padding(0, 0, 8, 0); toolbar.Controls.Add(_historyButton);
+        _detailsButton.Margin = new Padding(0, 0, 0, 0); toolbar.Controls.Add(_detailsButton);
         shell.Controls.Add(toolbar, 0, 2);
 
         var content = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1 };
@@ -134,7 +137,8 @@ public sealed class MainForm : Form
         _grid.AutoGenerateColumns = false; _grid.RowHeadersVisible = false; _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         _grid.MultiSelect = false; _grid.BorderStyle = BorderStyle.None; _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
         _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill; _grid.RowTemplate.Height = 38;
-        AddColumn("IP ADDRESS", "IpAddress", 1.1f);
+        AddColumn("DEVICE NAME", "DisplayName", 1.25f);
+        AddColumn("IP ADDRESS", "IpAddress", 1.0f);
         AddColumn("HOSTNAME", "Hostname", 1.6f);
         AddColumn("MAC ADDRESS", "MacAddress", 1.35f);
         AddColumn("VENDOR", "Vendor", 1.1f);
@@ -215,7 +219,8 @@ public sealed class MainForm : Form
                 _progress.Value = Math.Min(p.done, _progress.Maximum);
                 _status.Text = $"Scanned {p.done:N0} / {p.total:N0}  •  {p.ip}";
             });
-            var found = await _scanner.ScanAsync(_range.Text, _ports.Checked, progress, _scanCts.Token);
+            var found = _history.ApplyMetadata(await _scanner.ScanAsync(_range.Text, _ports.Checked, progress, _scanCts.Token));
+            _history.RecordScan(found);
             _newDevices = found.Count(d => !previous.Contains(d.IpAddress));
             _devices.Clear(); _devices.AddRange(found);
             _history.Save(found);
@@ -277,7 +282,7 @@ public sealed class MainForm : Form
     }
 
     private NetworkDevice? Selected => _grid.CurrentRow?.DataBoundItem as NetworkDevice;
-    private void UpdateActions() { _export.Enabled = _devices.Count > 0; }
+    private void UpdateActions() { _export.Enabled = _devices.Count > 0; _detailsButton.Enabled = Selected != null; }
     private void GridCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
         if (_grid.Columns[e.ColumnIndex].DataPropertyName == "Status" && e.Value?.ToString() == "Online")
@@ -308,6 +313,14 @@ public sealed class MainForm : Form
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         try { ExcelExporter.Export(dialog.FileName, _devices); MessageBox.Show("Excel export completed.", "NetVision", MessageBoxButtons.OK, MessageBoxIcon.Information); }
         catch (Exception ex) { MessageBox.Show(ex.Message, "Export error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+    }
+
+    private void ShowDeviceDetails()
+    {
+        var device = Selected;
+        if (device == null) return;
+        using var dialog = new DeviceDetailsForm(device, _history.LoadDeviceHistory(device), _history.SaveDeviceMetadata, _dark);
+        if (dialog.ShowDialog(this) == DialogResult.OK) RefreshGrid();
     }
 
     private void ShowHistory()
