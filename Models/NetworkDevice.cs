@@ -13,7 +13,7 @@ public sealed class NetworkDevice
     public bool IsOnline { get; set; }
     public long? PingMs { get; set; }
     public List<int> OpenPorts { get; set; } = [];
-    public DateTime FirstSeen { get; set; } = DateTime.Now;
+    public DateTime FirstSeen { get; set; } = DateTime.MinValue;
     public DateTime LastSeen { get; set; } = DateTime.Now;
     public string Notes { get; set; } = "";
     public string DisplayName => string.IsNullOrWhiteSpace(Alias) ? Hostname : Alias;
