@@ -40,10 +40,10 @@ public sealed class DeviceDetailsForm : Form
         editor.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
         editor.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (int i = 0; i < 4; i++) editor.RowStyles.Add(new RowStyle(i == 3 ? SizeType.Percent : SizeType.Absolute, i == 3 ? 100 : 38));
-        AddEditorRow(editor, 0, "Display name", _alias, device.Alias);
-        AddEditorRow(editor, 1, "Location", _location, device.Location);
-        AddEditorRow(editor, 2, "Category / tags", _category, device.Category);
-        AddEditorRow(editor, 3, "Notes", _notes, device.Notes);
+        AddEditorRow(editor, 0, "Display name", _alias, device.Alias, dark);
+        AddEditorRow(editor, 1, "Location", _location, device.Location, dark);
+        AddEditorRow(editor, 2, "Category / tags", _category, device.Category, dark);
+        AddEditorRow(editor, 3, "Notes", _notes, device.Notes, dark);
         root.Controls.Add(editor, 0, 1);
 
         var historyPanel = new Panel { Dock = DockStyle.Fill, BackColor = dark ? Color.FromArgb(24, 30, 42) : Color.White, Padding = new Padding(12) };
@@ -73,7 +73,7 @@ public sealed class DeviceDetailsForm : Form
         CancelButton = cancelButton;
     }
 
-    private void AddEditorRow(TableLayoutPanel panel, int row, string label, Control control, string value)
+    private void AddEditorRow(TableLayoutPanel panel, int row, string label, Control control, string value, bool dark)
     {
         if (control is TextBox text) text.Text = value;
         panel.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = ForeColor, Margin = new Padding(0, 8, 8, 4) }, 0, row);
@@ -81,8 +81,8 @@ public sealed class DeviceDetailsForm : Form
         if (control is TextBox box)
         {
             box.BorderStyle = BorderStyle.FixedSingle;
-            box.BackColor = Color.White;
-            box.ForeColor = Color.FromArgb(32, 42, 58);
+            box.BackColor = dark ? Color.FromArgb(31, 39, 54) : Color.White;
+            box.ForeColor = dark ? Color.FromArgb(231, 237, 247) : Color.FromArgb(32, 42, 58);
         }
         panel.Controls.Add(control, 1, row);
     }
