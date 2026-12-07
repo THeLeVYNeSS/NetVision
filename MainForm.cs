@@ -16,7 +16,7 @@ public sealed class MainForm : Form
     private readonly DataGridView _grid = new();
     private readonly TextBox _range = new() { Width = 230 };
     private readonly TextBox _filter = new() { Width = 180, PlaceholderText = "Filter devices..." };
-    private readonly CheckBox _ports = new() { Text = "Scan common ports", AutoSize = true };
+    private readonly CheckBox _ports = new() { Text = "Extended port scan", AutoSize = true };
     private readonly ProgressBar _progress = new() { Width = 180, Height = 8, Style = ProgressBarStyle.Continuous };
     private readonly Label _status = new() { AutoSize = true, Text = "Ready" };
     private readonly Label _online = new() { Text = "0", AutoSize = true };
@@ -136,7 +136,7 @@ public sealed class MainForm : Form
         _grid.Dock = DockStyle.Fill; _grid.ReadOnly = true; _grid.AllowUserToAddRows = false; _grid.AllowUserToDeleteRows = false;
         _grid.AutoGenerateColumns = false; _grid.RowHeadersVisible = false; _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         _grid.MultiSelect = false; _grid.BorderStyle = BorderStyle.None; _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-        _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill; _grid.RowTemplate.Height = 38;
+        _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill; _grid.RowTemplate.Height = 44; _grid.ColumnHeadersHeight = 42; _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         AddColumn("DEVICE NAME", "DisplayName", 1.25f);
         AddColumn("IP ADDRESS", "IpAddress", 1.0f);
         AddColumn("HOSTNAME", "Hostname", 1.6f);
@@ -167,11 +167,11 @@ public sealed class MainForm : Form
         BackColor = bg; ForeColor = fg;
         foreach (Control c in Controls) ThemeControl(c, bg, panel, fg, muted);
         _grid.BackgroundColor = panel; _grid.GridColor = _dark ? Color.FromArgb(43, 52, 69) : Color.FromArgb(229, 234, 242);
-        _grid.DefaultCellStyle.BackColor = panel; _grid.DefaultCellStyle.ForeColor = fg;
+        _grid.DefaultCellStyle.BackColor = panel; _grid.DefaultCellStyle.ForeColor = fg; _grid.DefaultCellStyle.Padding = new Padding(8, 0, 6, 0); _grid.DefaultCellStyle.SelectionBackColor = _dark ? Color.FromArgb(34, 66, 83) : Color.FromArgb(215, 237, 248); _grid.AlternatingRowsDefaultCellStyle.BackColor = _dark ? Color.FromArgb(20, 26, 37) : Color.FromArgb(249, 251, 254);
         _grid.DefaultCellStyle.SelectionBackColor = _dark ? Color.FromArgb(34, 66, 83) : Color.FromArgb(215, 237, 248);
         _grid.DefaultCellStyle.SelectionForeColor = fg;
         _grid.ColumnHeadersDefaultCellStyle.BackColor = _dark ? Color.FromArgb(31, 39, 54) : Color.FromArgb(235, 240, 247);
-        _grid.ColumnHeadersDefaultCellStyle.ForeColor = muted;
+        _grid.ColumnHeadersDefaultCellStyle.ForeColor = muted; _grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 8.5f); _grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 6, 0);
         _grid.EnableHeadersVisualStyles = false;
         foreach (Control c in Controls) c.Invalidate(true);
     }
@@ -289,6 +289,8 @@ public sealed class MainForm : Form
             e.CellStyle.ForeColor = Color.FromArgb(34, 190, 130);
         if (_grid.Columns[e.ColumnIndex].DataPropertyName == "Status" && e.Value?.ToString() == "Offline")
             e.CellStyle.ForeColor = Color.FromArgb(225, 95, 95);
+        if (_grid.Columns[e.ColumnIndex].DataPropertyName == "Vendor" && e.Value?.ToString() is "Unknown OUI" or "Unknown (no MAC)" or "Private / randomized MAC")
+            e.CellStyle.ForeColor = Color.FromArgb(220, 160, 75);
     }
 
     private void OpenSelectedWeb()
