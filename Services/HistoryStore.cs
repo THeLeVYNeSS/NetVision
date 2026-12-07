@@ -98,8 +98,14 @@ public sealed class HistoryStore
         catch { events = []; }
 
         var previous = Load();
-        var previousById = previous.ToDictionary(Identity, d => d, StringComparer.OrdinalIgnoreCase);
-        foreach (var d in devices)
+        var previousById = previous.GroupBy(Identity, StringComparer.OrdinalIgnoreCase)
+                                    .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var current = devices.ToList();
+        var currentIds = current.Select(Identity).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var latestEventById = events.GroupBy(e => e.Identity, StringComparer.OrdinalIgnoreCase)
+                                    .ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.Timestamp).First(), StringComparer.OrdinalIgnoreCase);
+
+        foreach (var d in current)
         {
             var id = Identity(d);
             if (!previousById.TryGetValue(id, out var old))
@@ -111,7 +117,15 @@ public sealed class HistoryStore
                 d.FirstSeen = previousById.TryGetValue(id, out var first) ? first.FirstSeen : DateTime.Now;
         }
 
-        events.AddRange(devices.Select(d => new DeviceHistoryEntry
+        foreach (var old in previous)
+        {
+            var id = Identity(old);
+            if (currentIds.Contains(id)) continue;
+            if (!latestEventById.TryGetValue(id, out var last) || last.Event != "Not seen")
+                events.Add(new DeviceHistoryEntry { Identity = id, IpAddress = old.IpAddress, Event = "Not seen", Timestamp = DateTime.Now, Details = "Device was absent from the latest completed scan." });
+        }
+
+        events.AddRange(current.Select(d => new DeviceHistoryEntry
         {
             Identity = Identity(d), IpAddress = d.IpAddress, Event = "Seen",
             Timestamp = DateTime.Now, Details = $"Online; {d.Vendor}; {d.DeviceType}"
