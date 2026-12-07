@@ -41,18 +41,38 @@ public sealed class NetworkScanner
         using var ping = new Ping();
         try
         {
-            var reply = await ping.SendPingAsync(ip, 700);
-            if (reply.Status != IPStatus.Success) return null;
-            var host = ip.ToString();
+            PingReply? reply = null;
             try
             {
-                var entry = await Dns.GetHostEntryAsync(ip.ToString());
-                if (!string.IsNullOrWhiteSpace(entry.HostName)) host = entry.HostName;
+                reply = await ping.SendPingAsync(ip, 700);
             }
-            catch { }
+            catch { /* ICMP may be blocked; TCP fingerprinting below can still discover the host. */ }
 
+            var host = ip.ToString();
+            if (reply?.Status == IPStatus.Success)
+            {
+                try
+                {
+                    var entry = await Dns.GetHostEntryAsync(ip.ToString());
+                    if (!string.IsNullOrWhiteSpace(entry.HostName)) host = entry.HostName;
+                }
+                catch { }
+            }
+
+            // Ping first to populate the local ARP cache, then resolve the hardware address.
             var mac = ArpResolver.Resolve(ip);
             var vendor = await VendorLookup.LookupAsync(mac, token);
+            var portsToProbe = scanPorts ? FingerprintPorts.Concat(ExtendedPorts).Distinct().ToArray() : FingerprintPorts;
+            var open = new System.Collections.Concurrent.ConcurrentBag<int>();
+            await Task.WhenAll(portsToProbe.Select(async port =>
+            {
+                if (await IsPortOpen(ip, port, token)) open.Add(port);
+            }));
+
+            var openPorts = open.Order().ToList();
+            var pingSucceeded = reply?.Status == IPStatus.Success;
+            if (!pingSucceeded && openPorts.Count == 0) return null;
+
             var device = new NetworkDevice
             {
                 IpAddress = ip.ToString(),
@@ -60,18 +80,10 @@ public sealed class NetworkScanner
                 MacAddress = mac,
                 Vendor = vendor,
                 IsOnline = true,
-                PingMs = reply.RoundtripTime,
+                PingMs = pingSucceeded ? reply!.RoundtripTime : null,
+                OpenPorts = openPorts,
                 LastSeen = DateTime.Now
             };
-            // Lightweight service fingerprinting always runs so device classification
-            // does not collapse to "Other" when the optional extended scan is disabled.
-            var portsToProbe = scanPorts ? FingerprintPorts.Concat(ExtendedPorts).Distinct().ToArray() : FingerprintPorts;
-            var open = new System.Collections.Concurrent.ConcurrentBag<int>();
-            await Task.WhenAll(portsToProbe.Select(async port =>
-            {
-                if (await IsPortOpen(ip, port, token)) open.Add(port);
-            }));
-            device.OpenPorts = open.Order().ToList();
             device.DeviceType = DeviceClassifier.Classify(device);
             return device;
         }
