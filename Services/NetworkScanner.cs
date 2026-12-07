@@ -52,7 +52,7 @@ public sealed class NetworkScanner
             catch { }
 
             var mac = ArpResolver.Resolve(ip);
-            var vendor = VendorLookup.Lookup(mac);
+            var vendor = await VendorLookup.LookupAsync(mac, token);
             var device = new NetworkDevice
             {
                 IpAddress = ip.ToString(),
