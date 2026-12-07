@@ -11,30 +11,36 @@ public static class DeviceClassifier
         var p = d.OpenPorts;
 
         if (p.Contains(9100) || p.Contains(515) || p.Contains(631) ||
-            Has(h, "printer", "print", "zebra", "brother", "laserjet", "officejet", "epson", "canon"))
+            Has(h, "printer", "print", "zebra", "zdesigner", "brother", "laserjet", "officejet", "epson", "canon", "xerox"))
             return "Printer";
 
-        if (Has(h, "camera", "cam-", "ipc", "hikvision", "dahua", "axis") || p.Contains(554))
+        if (Has(h, "camera", "cam-", "ipc", "hikvision", "dahua", "axis") ||
+            v.Contains("hikvision") || v.Contains("dahua") || v.Contains("axis") || p.Contains(554))
             return "Camera / CCTV";
 
         if (Has(h, "switch", "router", "gateway", "firewall", "access-point", "accesspoint", "unifi", "ubnt", "mikrotik") ||
-            v.Contains("cisco") || v.Contains("ubiquiti") || v.Contains("mikrotik") || v.Contains("fortinet") ||
+            Has(v, "cisco", "ubiquiti", "mikrotik", "fortinet", "tp-link", "netgear", "d-link", "zyxel", "juniper") ||
             (p.Contains(23) && (p.Contains(80) || p.Contains(443))))
             return "Network device";
 
-        if (Has(h, "nas", "synology", "qnap", "storage") || v.Contains("synology") || p.Contains(5000) || p.Contains(5001))
+        if (Has(h, "nas", "synology", "qnap", "storage") || v.Contains("synology") || v.Contains("qnap") ||
+            p.Contains(5000) || p.Contains(5001))
             return "NAS / Storage";
 
         if (Has(h, "iphone", "ipad", "android", "galaxy", "pixel") ||
-            v.Contains("apple") || v.Contains("samsung") || v.Contains("google"))
-            return "Mobile device";
+            Has(v, "apple", "samsung", "google"))
+            return "Mobile / Apple device";
 
-        if (Has(h, "server", "srv-", "sql", "exchange", "domain-controller") || p.Contains(3389) || p.Contains(445) || p.Contains(135))
-            return "Computer / Server";
+        if (Has(h, "server", "srv-", "sql", "exchange", "domain-controller") ||
+            (p.Contains(3389) && p.Contains(445)))
+            return "Server";
 
         if (Has(h, "pc-", "desktop", "laptop", "notebook", "workstation") ||
-            v.Contains("dell") || v.Contains("hewlett") || v == "hp" || v.Contains("lenovo") || v.Contains("intel"))
+            Has(v, "dell", "hewlett", "lenovo", "intel", "hp inc"))
             return "Computer";
+
+        if (p.Contains(3389) || p.Contains(445) || p.Contains(135))
+            return "Windows computer";
 
         if (p.Contains(22) || p.Contains(80) || p.Contains(443) || p.Contains(8080) || p.Contains(8443))
             return "Web / Linux device";
@@ -43,5 +49,6 @@ public static class DeviceClassifier
         return "Unidentified";
     }
 
-    private static bool Has(string value, params string[] terms) => terms.Any(value.Contains);
+    private static bool Has(string value, params string[] terms) =>
+        terms.Any(term => value.Contains(term, StringComparison.OrdinalIgnoreCase));
 }
