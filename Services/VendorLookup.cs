@@ -100,11 +100,10 @@ public static class VendorLookup
                     foreach (var line in await File.ReadAllLinesAsync(DatabasePath, token).ConfigureAwait(false))
                     {
                         if (line.Length < 8 || line.StartsWith("prefix,", StringComparison.OrdinalIgnoreCase)) continue;
-                        var firstComma = line.IndexOf(',');
-                        var lastComma = line.LastIndexOf(',');
-                        if (firstComma <= 0 || lastComma <= firstComma) continue;
-                        var prefix = new string(line[..firstComma].Where(Uri.IsHexDigit).ToArray()).ToUpperInvariant();
-                        var vendor = line[(lastComma + 1)..].Trim().Trim('"');
+                        var columns = line.Split(',', 4);
+                        if (columns.Length < 4) continue;
+                        var prefix = new string(columns[0].Where(Uri.IsHexDigit).ToArray()).ToUpperInvariant();
+                        var vendor = columns[3].Trim().Trim('"');
                         if (prefix.Length is 6 or 7 or 9 && vendor.Length > 0)
                             lock (Vendors) Vendors[prefix] = vendor;
                     }
