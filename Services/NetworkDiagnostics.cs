@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
-using System.Text.Json;
+using System.Text.Json;\nusing System.Text.RegularExpressions;
 
 namespace NetVision.Services;
 
@@ -62,17 +62,26 @@ public static class NetworkDiagnostics
 
     public static async Task<List<string>> DnsLookupAsync(string host, string recordType, CancellationToken token)
     {
-        if (recordType == "PTR")
+        if (recordType is "MX" or "CNAME" or "TXT" or "PTR")
         {
-            var entry = await Dns.GetHostEntryAsync(host).WaitAsync(token);
-            return entry.Aliases.Concat(entry.AddressList.Select(x => x.ToString())).ToList();
+            var psi = new ProcessStartInfo("nslookup", $"-type={recordType} \\"{host}\\"")
+            {
+                RedirectStandardOutput = true, RedirectStandardError = true,
+                UseShellExecute = false, CreateNoWindow = true
+            };
+            using var process = Process.Start(psi) ?? throw new IOException("Could not start nslookup.");
+            string stdout = await process.StandardOutput.ReadToEndAsync(token);
+            string stderr = await process.StandardError.ReadToEndAsync(token);
+            await process.WaitForExitAsync(token);
+            var text = (stdout + Environment.NewLine + stderr).Trim();
+            if (string.IsNullOrWhiteSpace(text)) throw new IOException("nslookup returned no output.");
+            return text.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).ToList();
         }
         var addresses = await Dns.GetHostAddressesAsync(host, token);
         return recordType switch
         {
             "A" => addresses.Where(x => x.AddressFamily == AddressFamily.InterNetwork).Select(x => x.ToString()).ToList(),
             "AAAA" => addresses.Where(x => x.AddressFamily == AddressFamily.InterNetworkV6).Select(x => x.ToString()).ToList(),
-            "MX" or "CNAME" or "TXT" => ["The .NET system resolver does not expose MX/CNAME/TXT record queries. Use an external DNS diagnostic tool or a future raw DNS-query module."],
             _ => addresses.Select(x => x.ToString()).ToList()
         };
     }
