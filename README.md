@@ -1,6 +1,6 @@
 # NetVision
 
-Modern Windows Forms IPv4 network scanner built with **.NET 10**. Includes dark/light themes, ICMP and TCP-based host discovery, service fingerprinting, MAC/vendor identification, editable device labels, per-device activity history, grouping, sorting, RDP/web shortcuts and native `.xlsx` export.
+Modern Windows Forms IPv4 network scanner and Core Network Diagnostics toolkit built with **.NET 10**. Includes dark/light themes, ICMP and TCP-based host discovery, service fingerprinting, MAC/vendor identification, editable device labels, per-device activity history, grouping, sorting, RDP/web shortcuts and native `.xlsx` export.
 
 ## Requirements
 - Windows 10/11
@@ -17,7 +17,7 @@ dotnet build -c Release
 dotnet run
 ```
 
-## Usage
+## Network Diagnostics\n\nOpen **⌁ Diagnostics** from the main dashboard for the Core toolkit:\n\n- **Internet Speedtest:** uses a configurable LibreSpeed-compatible HTTPS backend (default `https://librespeed.org/backend/`) to measure latency, jitter, download and upload. The test transfers data and depends on the public server and route. If that backend is unavailable, choose another compatible backend URL.\n- **LAN Speedtest:** start the receiver on one NETVISION instance, then run the sender from another instance using the receiver IP and same TCP port. Permit the port in Windows Firewall. The LAN test is a point-to-point TCP throughput measurement.\n- **Live Ping:** continuous ICMP measurements with rolling latency and packet-loss summary; Stop cancels it.\n- **Traceroute:** TTL-based hop discovery; routers may suppress replies, so timeouts do not prove a broken route.\n- **DNS:** A/AAAA via the system resolver; MX/CNAME/TXT/PTR through Windows `nslookup`.\n- **TCP Port Test:** test up to 128 explicitly entered TCP ports per run. Use only on authorized systems.\n- **Network Adapters:** inspect interface state, MAC, IP addresses, gateways, DNS servers and link speed.\n\nDiagnostics results are local to the PC. Internet speed tests send test traffic to the selected third-party server; LAN tests send traffic only to the selected LAN peer.\n\n## Usage
 - The target accepts a single IPv4 address, CIDR (for example `192.168.1.0/24`) or explicit range (`192.168.1.1-192.168.1.100`).
 - Scans are limited to 4,096 addresses per run.
 - Basic TCP service fingerprinting runs on every scan; enable **Extended port scan** to probe additional common TCP ports.
