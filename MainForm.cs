@@ -30,6 +30,7 @@ public sealed class MainForm : Form
     private readonly Button _export = new() { Text = "↓  Export Excel", Width = 125, Height = 38 };
     private readonly Button _historyButton = new() { Text = "◷  History", Width = 100, Height = 38 };
     private readonly Button _detailsButton = new() { Text = "☷  Details", Width = 105, Height = 38 };
+    private readonly Button _diagnosticsButton = new() { Text = "⌁  Diagnostics", Width = 125, Height = 38 };
     private readonly ToolStripStatusLabel _footer = new("NETVISION • Ready");
     private CancellationTokenSource? _scanCts;
     private bool _dark = true;
@@ -55,6 +56,7 @@ public sealed class MainForm : Form
         _export.Click += (_, _) => Export();
         _historyButton.Click += (_, _) => ShowHistory();
         _detailsButton.Click += (_, _) => ShowDeviceDetails();
+        _diagnosticsButton.Click += (_, _) => { using var diagnostics = new NetworkDiagnosticsForm(_dark); diagnostics.ShowDialog(this); };
         _grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) OpenSelectedWeb(); };
         _grid.SelectionChanged += (_, _) => UpdateActions();
         _grid.CellFormatting += GridCellFormatting;
@@ -73,9 +75,10 @@ public sealed class MainForm : Form
         var logo = new Label { Text = "◈  NETVISION", Font = new Font("Segoe UI Semibold", 21), AutoSize = true, Location = new Point(0, 5) };
         var sub = new Label { Text = "NETWORK DISCOVERY  /  DEVICE INTELLIGENCE", Font = new Font("Segoe UI", 8.5f), AutoSize = true, Location = new Point(3, 43) };
         header.Controls.Add(logo); header.Controls.Add(sub);
-        _theme.Anchor = AnchorStyles.Top | AnchorStyles.Right; _theme.Location = new Point(Width - 200, 8);
-        header.Resize += (_, _) => _theme.Location = new Point(header.ClientSize.Width - _theme.Width, 8);
-        header.Controls.Add(_theme);
+        _theme.Anchor = AnchorStyles.Top | AnchorStyles.Right; _theme.Location = new Point(Width - 210, 8);
+        _diagnosticsButton.Anchor = AnchorStyles.Top | AnchorStyles.Right; _diagnosticsButton.Location = new Point(Width - 345, 8);
+        header.Resize += (_, _) => { _theme.Location = new Point(header.ClientSize.Width - _theme.Width, 8); _diagnosticsButton.Location = new Point(header.ClientSize.Width - _theme.Width - _diagnosticsButton.Width - 12, 8); };
+        header.Controls.Add(_theme); header.Controls.Add(_diagnosticsButton);
         shell.Controls.Add(header, 0, 0);
 
         var stats = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Padding = new Padding(0, 8, 0, 8) };
