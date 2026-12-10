@@ -64,7 +64,7 @@ public static class NetworkDiagnostics
     {
         if (recordType is "MX" or "CNAME" or "TXT" or "PTR")
         {
-            var psi = new ProcessStartInfo("nslookup", $"-type={recordType} \\"{host}\\"")
+            var psi = new ProcessStartInfo("nslookup", $"-type={recordType} {host}")
             {
                 RedirectStandardOutput = true, RedirectStandardError = true,
                 UseShellExecute = false, CreateNoWindow = true
