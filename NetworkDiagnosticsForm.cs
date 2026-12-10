@@ -156,7 +156,7 @@ public sealed class NetworkDiagnosticsForm : Form
             Write(p,$"Completed in {sw.ElapsedMilliseconds} ms");
         })));
         p.Controls.Add(bar);AddOutput(p);
-        Write(p,"A / AAAA / PTR use the system resolver. MX, CNAME and TXT require a raw DNS query module and are not yet implemented.");
+        Write(p,"A / AAAA use the .NET system resolver. MX / CNAME / TXT / PTR use the Windows nslookup utility.");
     }
 
     private void AddPortTab()
